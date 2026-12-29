@@ -1,0 +1,793 @@
+/* Tambahkan ini di bagian atas App.css untuk menimpa gaya bawaan Vite */
+#root {
+  width: 100%;
+  max-width: none; /* Menghilangkan batasan lebar maksimal */
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+/* Mengatur font dasar dan reset jarak */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #374151; /* Teks biasa */
+}
+
+/* Latar belakang utama: Menggunakan #F8FFFF agar kartu putih menonjol */
+.app-container {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #F8FFFF; 
+}
+
+/* Sidebar: Dark green/teal #168F89 */
+.sidebar {
+  width: 260px;
+  background-color: #168F89;
+  border-right: 1px solid #D5F5F2;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-logo-wrapper{
+  display: flex;
+  position: relative;
+  left: 25px;
+  top: 0px;
+}
+
+/* Tata letak menu navigasi */
+.sidebar-menu {
+  list-style: none;
+  padding: 0px 0;
+}
+
+/* Menu pasif */
+.sidebar-menu li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 8px 16px;
+  border-radius: 8px;
+  color: #EAF9F7; 
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+/* Efek saat cursor mendekat ke menu */
+.sidebar-menu li a:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+/* Menu aktif */
+.sidebar-menu li a.active {
+  background-color: #36BFB0; 
+  color: #ffffff;
+}
+
+.leaf-colorT{
+  filter: brightness(0) 
+saturate(100%) 
+invert(45%) sepia(35%) 
+saturate(1832%) 
+hue-rotate(134deg) 
+brightness(81%) 
+contrast(92%);
+}
+
+.leaf-colorB{
+  filter: brightness(0) 
+saturate(100%) 
+invert(45%) sepia(35%) 
+saturate(1832%) 
+hue-rotate(134deg) 
+brightness(91%) 
+contrast(92%);
+}
+
+/* Area Konten Utama */
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.content {
+  padding: 32px;
+}
+
+/* === GAYA KHUSUS HALAMAN PELANGGAN (GRID, FORM & TABEL) === */
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-header h1 {
+  font-size: 40px;
+  color: #14534F; /* Judul utama */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: bold;
+}
+
+.page-header p {
+  color: #374151; /* Teks biasa */
+  margin-top: 4px;
+  margin-left: 0px;
+  font-size: 14px;
+}
+
+/* Membagi area menjadi 2 kolom: Kiri (1 bagian) dan Kanan (2 bagian) */
+.grid-container {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 24px;
+}
+
+/* Kartu putih untuk form dan tabel */
+.card {
+  background: #FFFFFF;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  border: 1px solid #D5F5F2;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: #14534F; /* Judul card */
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #D5F5F2;
+  padding-bottom: 12px;
+}
+
+.card-title-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #36BFB0;
+}
+
+/* Elemen Input Formulir */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #374151; /* Teks biasa */
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #D5F5F2;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  background-color: #ffffff;
+  color: #374151;
+  box-sizing: border-box;
+  resize: vertical;
+  color-scheme: light;
+}
+
+.form-input::placeholder {
+  color: #9ca3af;
+}
+
+.form-input:focus {
+  border-color: #36BFB0;
+}
+
+/* Elemen Tabel */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.data-table th, .data-table td {
+  padding: 12px 8px;
+  text-align: left;
+  font-size: 13px;
+  border-bottom: 1px solid #D5F5F2;
+}
+
+.data-table th {
+  color: #14534F;
+  font-weight: 600;
+}
+
+.data-table td {
+  color: #374151;
+  font-weight: 500;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* WARNA SELANG-SELING BARIS TABEL (ZEBRA STRIPING) */
+.data-table tbody tr:nth-child(even) {
+  background-color: #EAF9F7; /* Baris tabel selang-seling */
+}
+
+.data-table tbody tr:nth-child(odd) {
+  background-color: #ffffff; /* Putih untuk ganjil */
+}
+
+/* Efek highlight saat baris disorot (hover) */
+.data-table tbody tr:hover {
+  background-color: #D5F5F2;
+}
+
+/* Lencana bulat untuk inisial nama */
+.avatar-badge {
+  background-color: #EAF9F7;
+  color: #14534F;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: bold;
+  margin-right: 8px;
+}
+
+/* Lencana jumlah orang di atas tabel */
+.count-badge {
+  background-color: #EAF9F7;
+  color: #14534F;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.btn-delete {
+  color: #DC2626; /* Teks tombol hapus */
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  background-color: #FEE2E2; /* Tombol hapus */
+  padding: 4px 7px;
+  border-radius: 7px;
+}
+
+.delete-icon{
+height: 15px;
+/* ini untuk ngubah warnanya jadi merah */
+filter: brightness(0) 
+saturate(100%) 
+invert(27%) sepia(91%) 
+saturate(7499%) 
+hue-rotate(357deg) 
+brightness(99%) 
+contrast(105%);
+}
+
+/* Membatasi ukuran ikon SVG di dalam menu navigasi */
+.sidebar-menu li a svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+/* === GAYA TAMBAHAN UNTUK HALAMAN LAYANAN === */
+
+/* Style untuk status layanan (Aktif/Nonaktif) */
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  display: inline-block;
+}
+.status-badge.aktif {
+  background-color: #d1fae5; /* Latar belakang hijau segar */
+  color: #059669; /* Teks hijau murni */
+}
+.status-badge.nonaktif {
+  background-color: #FEE2E2;
+  color: #DC2626;
+}
+.status-badge.menunggu {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+/* Style tambahan untuk header tabel agar tidak turun baris (nowrap) */
+.data-table th.nowrap {
+  white-space: break-word;
+  cursor: 'pointer';
+  text-align: center;
+}
+
+.data-table th.nowrapL {
+  white-space: nowrap;
+  cursor: 'pointer';
+  text-align: left;
+}
+
+/* Membungkus sel tabel agar tidak tumpang tindih */
+.cell-wrap {
+  max-width: 180px;
+  word-break: break-word;
+}
+.cell-nowrap {
+  white-space: nowrap;
+}
+
+/* Tata letak tombol aksi bertumpuk vertikal */
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: fit-content;
+  vertical-align: middle;
+}
+
+/* Tombol Edit dan Hapus di dalam tabel */
+.btn-edit {
+  background-color: #eff6ff; /* Latar belakang biru muda */
+  color: #3b82f6; /* Teks biru */
+  border: 1px solid #bfdbfe;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+.btn-edit:hover {
+  background-color: #3b82f6;
+  color: #ffffff;
+}
+
+.btn-delete-item {
+  background-color: #FEE2E2; /* Tombol hapus */
+  color: #DC2626; /* Teks tombol hapus */
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+}
+.btn-delete-item:hover {
+  background-color: #fca5a5;
+}
+
+/* Tombol Simpan Utama (Primary Button #36BFB0 dengan Hover #168F89) */
+.btn-submit {
+  width: 100%;
+  padding: 10px;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background-color 0.2s ease;
+}
+.btn-submit.tambah {
+  background-color: #36BFB0; /* Primary button */
+}
+.btn-submit.tambah:hover {
+  background-color: #168F89; /* Hover button */
+}
+.btn-submit.edit {
+  background-color: #36BFB0; /* Primary button */
+}
+.btn-submit.edit:hover {
+  background-color: #168F89; /* Hover button */
+}
+
+/* Tombol Batal Edit (Abu-abu) */
+.btn-cancel {
+  width: 100%;
+  padding: 10px;
+  background-color: #f1f5f9;
+  color: #374151;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.btn-cancel:hover {
+  background-color: #e2e8f0;
+}
+
+/* Kolom input yang tidak bisa diedit (read-only) */
+.form-input.readonly {
+  background-color: #f8fafc;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+/* Pesan informasi hijau toska di atas form */
+.info-box {
+  padding: 10px;
+  background-color: #D5F5F2; /* Info notification */
+  color: #14534F;
+  border: 1px solid #D5F5F2;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  font-size: 14px;
+}
+
+/* Pesan Data Kosong di Tabel */
+.empty-data {
+  text-align: center;
+  padding: 20px;
+  color: #94a3b8;
+}
+
+/* Wrapper tabel agar bisa discroll */
+.table-scroll-wrapper {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 600px;
+}
+
+/* ========================================================
+   GAYA KHUSUS HALAMAN PESANAN
+======================================================== */
+
+/* Kotak Informasi Hijau (Tahap 1 Form Pesanan) */
+.alert-info-box {
+  padding: 10px;
+  background-color: #D5F5F2; /* Info notification */
+  color: #14534F;
+  border: 1px solid #D5F5F2;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+/* Layout Form Tahap 1 (Layanan) */
+.form-keranjang-container {
+  background-color: #F8FFFF;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  border: 1px solid #D5F5F2;
+}
+
+.form-keranjang-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr auto;
+  gap: 15px;
+  align-items: end;
+}
+
+.form-group-no-margin {
+  margin-bottom: 0;
+}
+
+.form-label-small {
+  font-size: 13px;
+  display: block;
+  margin-bottom: 5px;
+  color: #374151;
+}
+
+/* Tombol Tambah ke Keranjang */
+.btn-keranjang-add {
+  padding: 10px 20px;
+  height: 42px;
+  background-color: #36BFB0; /* Primary button */
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.btn-keranjang-add:hover {
+  background-color: #168F89; /* Hover button */
+}
+
+.btn-keranjang-save {
+  padding: 10px 20px;
+  height: 42px;
+  background-color: #36BFB0; /* Primary button */
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.btn-keranjang-save:hover {
+  background-color: #168F89; /* Hover button */
+}
+
+/* Header & Tabel Daftar Cucian */
+.rincian-header {
+  margin: 0 0 10px 0;
+  font-size: 15px;
+  color: #14534F;
+}
+
+.table-keranjang-wrapper {
+  border: 1px solid #D5F5F2;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+.table-keranjang {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table-keranjang th {
+  background-color: #EAF9F7;
+  border-bottom: 1px solid #D5F5F2;
+  padding: 12px 15px;
+  font-weight: bold;
+  color: #14534F;
+}
+
+.table-keranjang td {
+  padding: 12px 15px;
+  border-bottom: 1px solid #D5F5F2;
+}
+
+.table-keranjang tr.keranjang-row {
+  cursor: pointer;
+  background-color: transparent;
+}
+
+.table-keranjang tr.keranjang-row:hover {
+  background-color: #D5F5F2;
+}
+
+.table-keranjang tr.keranjang-row-editing {
+  cursor: pointer;
+  background-color: #fef3c7; /* Highlight kuning untuk mode edit */
+}
+
+/* Footer Tabel Cucian (Total Sementara) */
+.table-keranjang-footer {
+  background-color: #EAF9F7;
+  border-top: 2px solid #D5F5F2;
+  font-weight: bold;
+}
+
+.table-keranjang-footer td {
+  padding: 15px;
+}
+
+/* Tombol Navigasi Bawah Form */
+.nav-buttons-container {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  align-items: center;
+}
+
+.nav-buttons-left {
+  display: flex;
+  gap: 15px;
+}
+
+.btn-nav-cancel {
+  padding: 12px 24px;
+  background-color: #f1f5f9;
+  color: #374151;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  height: 45px;
+  box-sizing: border-box;
+}
+.btn-nav-cancel:hover {
+  background-color: #e2e8f0;
+}
+
+.btn-nav-save {
+  padding: 12px 24px;
+  background-color: #36BFB0; /* Primary button */
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  height: 45px;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease;
+}
+.btn-nav-save:hover {
+  background-color: #168F89; /* Hover button */
+}
+
+.btn-nav-next {
+  padding: 12px 24px;
+  background-color: #36BFB0; /* Primary button */
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  height: 45px;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease;
+}
+.btn-nav-next:hover {
+  background-color: #168F89; /* Hover button */
+}
+
+.btn-nav-back {
+  padding: 12px 24px;
+  background-color: transparent;
+  color: #14534F;
+  border: 1px solid #14534F;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-nav-back:hover {
+  background-color: #168F89;
+  color: #ffffff;
+}
+
+/* Header Tahap 2 (Kotak Hijau) */
+.tahap2-header-box {
+  padding: 15px 20px;
+  background-color: #EAF9F7;
+  border: 1px solid #D5F5F2;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Dropdown Pelanggan */
+.pelanggan-selector-wrapper {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.pelanggan-selector-box {
+  cursor: pointer;
+  background-color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid #D5F5F2;
+}
+
+.pelanggan-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50; /* Memastikan dropdown berada di paling atas */
+  background-color: white;
+  border: 1px solid #D5F5F2;
+  border-radius: 6px;
+  margin-top: 4px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+}
+
+.pelanggan-dropdown-header {
+  padding: 8px;
+  border-bottom: 1px solid #D5F5F2;
+  background-color: #EAF9F7;
+}
+
+.pelanggan-dropdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.pelanggan-dropdown-item {
+  padding: 10px 15px;
+  border-bottom: 1px solid #D5F5F2;
+  cursor: pointer;
+}
+
+.btn-pelanggan-options {
+  background-color: white;
+  color: #14534F;
+  border: 1px solid #D5F5F2;
+  border-radius: 6px;
+  padding: 0 15px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+.btn-pelanggan-options:hover {
+  background-color: #EAF9F7;
+}
+
+.btn-pelanggan-new {
+  width: 100%;
+  text-align: left;
+  padding: 12px 15px;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  color: #14534F;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.btn-pelanggan-new:hover {
+  background-color: #EAF9F7;
+}
+
+/* Modal Pelanggan Baru */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0,0,0,0.5);
+  z-index: 40; /* Dibuat di bawah dropdown (50) agar tidak memblokir */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background-color: white;
+  padding: 25px;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 400px; /* PERBAIKAN: Penulisan camelCase (maxWidth) diubah menjadi kebab-case (max-width) */
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  border: 1px solid #D5F5F2;
+}
+
+.modal-title {
+  margin: 0 0 15px 0;
+  font-size: 20px;
+  color: #14534F;
+}
+
+.modal-buttons {
+  display: flex;
+  gap: 10px;
+}
