@@ -9,6 +9,7 @@ import {
   Alert,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -186,19 +187,20 @@ export function CreateOrderScreen({ route, navigation }: CreateProps) {
         ],
       });
 
-      Alert.alert(
-        'Pesanan Berhasil Dibuat',
-        `Kode pesanan Anda: ${created.kode_pesanan}`,
-        [
-          {
-            text: 'Lihat Pesanan',
-            onPress: () =>
-              navigation.navigate('MainApp', { screen: 'Pesanan' } as never),
-          },
-        ]
-      );
+      const msg = `Kode pesanan Anda: ${created.kode_pesanan}`;
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(`Pesanan Berhasil Dibuat\n\n${msg}`);
+      } else {
+        Alert.alert('Pesanan Berhasil Dibuat', msg);
+      }
+      navigation.navigate('MainApp', { screen: 'Pesanan' } as never);
     } catch (error: any) {
-      Alert.alert('Gagal Membuat Pesanan', error?.message || 'Terjadi kesalahan saat menyimpan pesanan.');
+      const errMsg = error?.message || 'Terjadi kesalahan saat menyimpan pesanan.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(`Gagal Membuat Pesanan\n\n${errMsg}`);
+      } else {
+        Alert.alert('Gagal Membuat Pesanan', errMsg);
+      }
     } finally {
       setSubmitting(false);
     }

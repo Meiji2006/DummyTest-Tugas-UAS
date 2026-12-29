@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, Alert, Image } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, Alert, Image, Platform } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { C, PrimaryButton } from '../components/UI';
 import { API_BASE_URL } from '../config/api';
@@ -8,6 +8,14 @@ import { RootStackParamList } from '../types/navigation';
 
 type LoginProps = NativeStackScreenProps<RootStackParamList, 'Login'>;
 type RegisterProps = NativeStackScreenProps<RootStackParamList, 'Register'>;
+
+function notify(title: string, message: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+    window.alert(`${title}\n\n${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+}
 
 function Brand() {
   return (
@@ -28,14 +36,17 @@ export function LoginScreen({ navigation }: LoginProps) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleLogin = async () => {
+    setErrorMsg(null);
     setLoading(true);
     try {
       await loginWithIdentifier(identifier);
       navigation.replace('MainApp');
     } catch (error: any) {
-      Alert.alert('Gagal Masuk', error?.message || 'Terjadi kesalahan saat menghubungi server.');
+      const msg = error?.message || 'Terjadi kesalahan saat menghubungi server.';
+      setErrorMsg(msg);
     } finally {
       setLoading(false);
     }
@@ -48,21 +59,30 @@ export function LoginScreen({ navigation }: LoginProps) {
         <Text style={s.heading}>Selamat datang!</Text>
         <Text style={s.sub}>Masuk menggunakan email, nomor telepon, atau kode pelanggan.</Text>
 
+        {errorMsg ? (
+          <View style={s.errorBox}>
+            <Text style={s.errorText}>{errorMsg}</Text>
+          </View>
+        ) : null}
+
         <Text style={s.label}>Email atau nomor telepon</Text>
         <TextInput
           value={identifier}
-          onChangeText={setIdentifier}
+          onChangeText={(v) => {
+            setIdentifier(v);
+            if (errorMsg) setErrorMsg(null);
+          }}
           placeholder="Contoh: Dixen@gmail.com atau 085156511059"
           placeholderTextColor="#A5AFBA"
           autoCapitalize="none"
           style={s.input}
         />
 
-        <Text style={s.label}>Kata sandi</Text>
+        <Text style={s.label}>Kata sandi (opsional)</Text>
         <TextInput
           value={password}
           onChangeText={setPassword}
-          placeholder="Masukkan kata sandi"
+          placeholder="Server memverifikasi email / nomor telepon"
           placeholderTextColor="#A5AFBA"
           secureTextEntry
           style={s.input}
@@ -90,14 +110,16 @@ export function RegisterScreen({ navigation }: RegisterProps) {
   const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleRegister = async () => {
+    setErrorMsg(null);
     if (!name.trim()) {
-      Alert.alert('Validasi', 'Nama lengkap wajib diisi.');
+      setErrorMsg('Nama lengkap wajib diisi.');
       return;
     }
     if (!phone.trim()) {
-      Alert.alert('Validasi', 'Nomor telepon wajib diisi.');
+      setErrorMsg('Nomor telepon wajib diisi.');
       return;
     }
 
@@ -109,13 +131,14 @@ export function RegisterScreen({ navigation }: RegisterProps) {
         email_pelanggan: email,
         alamat_pelanggan: address,
       });
-      Alert.alert(
+      notify(
         'Pendaftaran Berhasil',
-        `Selamat datang, ${created.nama_pelanggan}! Kode pelanggan Anda: ${created.kode_pelanggan}`,
-        [{ text: 'Lanjutkan', onPress: () => navigation.replace('MainApp') }]
+        `Selamat datang, ${created.nama_pelanggan}! Kode pelanggan Anda: ${created.kode_pelanggan}`
       );
+      navigation.replace('MainApp');
     } catch (error: any) {
-      Alert.alert('Gagal Mendaftar', error?.message || 'Terjadi kesalahan saat menghubungi server.');
+      const msg = error?.message || 'Terjadi kesalahan saat menghubungi server.';
+      setErrorMsg(msg);
     } finally {
       setLoading(false);
     }
@@ -128,10 +151,19 @@ export function RegisterScreen({ navigation }: RegisterProps) {
         <Text style={s.heading}>Buat akun</Text>
         <Text style={s.sub}>Daftar untuk menikmati layanan Loundry Berjaya.</Text>
 
+        {errorMsg ? (
+          <View style={s.errorBox}>
+            <Text style={s.errorText}>{errorMsg}</Text>
+          </View>
+        ) : null}
+
         <Text style={s.label}>Nama lengkap</Text>
         <TextInput
           value={name}
-          onChangeText={setName}
+          onChangeText={(v) => {
+            setName(v);
+            if (errorMsg) setErrorMsg(null);
+          }}
           placeholder="Nama sesuai identitas"
           placeholderTextColor="#A5AFBA"
           style={s.input}
@@ -140,7 +172,10 @@ export function RegisterScreen({ navigation }: RegisterProps) {
         <Text style={s.label}>Nomor telepon</Text>
         <TextInput
           value={phone}
-          onChangeText={setPhone}
+          onChangeText={(v) => {
+            setPhone(v);
+            if (errorMsg) setErrorMsg(null);
+          }}
           placeholder="08xxxxxxxxxx"
           placeholderTextColor="#A5AFBA"
           keyboardType="phone-pad"
@@ -167,7 +202,7 @@ export function RegisterScreen({ navigation }: RegisterProps) {
           style={s.input}
         />
 
-        <Text style={s.label}>Kata sandi</Text>
+        <Text style={s.label}>Kata sandi (opsional)</Text>
         <TextInput
           value={password}
           onChangeText={setPassword}
@@ -212,4 +247,13 @@ const s = StyleSheet.create({
   bottom: { flexDirection: 'row', justifyContent: 'center', marginTop: 22 },
   link: { fontSize: 13, fontWeight: '800', color: C.blue },
   demo: { fontSize: 10, color: '#9AA6B2', textAlign: 'center', marginTop: 20 },
+  errorBox: {
+    backgroundColor: '#FDECEC',
+    borderRadius: 10,
+    padding: 12,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: '#F8CACA',
+  },
+  errorText: { fontSize: 12, color: C.red, fontWeight: '600', lineHeight: 18 },
 });
