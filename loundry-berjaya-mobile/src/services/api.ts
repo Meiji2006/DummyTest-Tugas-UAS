@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../config/api';
+import apiClient, { BASE_URL } from '../api/apiClient';
 import {
   ApiResponse,
   CreatePelangganPayload,
@@ -9,69 +9,55 @@ import {
   UpdatePelangganPayload,
 } from '../types/api';
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
+function extractErrorMessage(error: any): string {
+  if (error?.response?.data) {
+    const data = error.response.data;
+    return data.error || data.message || `Permintaan gagal (${error.response.status})`;
+  }
+  if (error?.code === 'ECONNABORTED') {
+    return 'Koneksi ke server melebihi batas waktu. Pastikan server aktif.';
+  }
+  if (error?.message === 'Network Error') {
+    return `Tidak dapat terhubung ke server (${BASE_URL}).`;
+  }
+  return error?.message || 'Terjadi kesalahan saat menghubungi server.';
+}
 
+async function handleRequest<T>(promise: Promise<{ status: number; data: ApiResponse<T> }>): Promise<T> {
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options?.headers || {}),
-      },
-    });
-
-    const json = (await response.json().catch(() => null)) as ApiResponse<T> | null;
-
-    if (!response.ok || !json || !json.success) {
-      const message = json?.error || json?.message || `Permintaan gagal (${response.status})`;
-      throw new Error(message);
+    const response = await promise;
+    if (!response.data || !response.data.success) {
+      throw new Error(response.data?.error || response.data?.message || 'Permintaan gagal');
     }
-
-    return json.data;
+    return response.data.data;
   } catch (error: any) {
-    if (error?.name === 'AbortError') {
-      throw new Error('Koneksi ke server melebihi batas waktu. Pastikan server aktif.');
-    }
-    if (error?.message === 'Network request failed') {
-      throw new Error(`Tidak dapat terhubung ke server (${API_BASE_URL}).`);
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeoutId);
+    console.error('Error Fetch API:', error?.message);
+    throw new Error(extractErrorMessage(error));
   }
 }
 
 export const pelangganApi = {
-  getAll: () => request<Pelanggan[]>('/api/pelanggan'),
-  getByKode: (kode: string) => request<Pelanggan>(`/api/pelanggan/${encodeURIComponent(kode)}`),
+  getAll: () => handleRequest<Pelanggan[]>(apiClient.get('/pelanggan')),
+  getByKode: (kode: string) =>
+    handleRequest<Pelanggan>(apiClient.get(`/pelanggan/${encodeURIComponent(kode)}`)),
   create: (payload: CreatePelangganPayload) =>
-    request<Pelanggan>('/api/pelanggan', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    handleRequest<Pelanggan>(apiClient.post('/pelanggan', payload)),
   update: (kode: string, payload: UpdatePelangganPayload) =>
-    request<Pelanggan>(`/api/pelanggan/${encodeURIComponent(kode)}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
+    handleRequest<Pelanggan>(apiClient.put(`/pelanggan/${encodeURIComponent(kode)}`, payload)),
 };
 
 export const layananApi = {
-  getAll: () => request<Layanan[]>('/api/layanan'),
-  getByKode: (kode: string) => request<Layanan>(`/api/layanan/${encodeURIComponent(kode)}`),
+  getAll: () => handleRequest<Layanan[]>(apiClient.get('/layanan')),
+  getByKode: (kode: string) =>
+    handleRequest<Layanan>(apiClient.get(`/layanan/${encodeURIComponent(kode)}`)),
 };
 
 export const pesananApi = {
-  getAll: () => request<Pesanan[]>('/api/pesanan'),
-  getByKode: (kode: string) => request<Pesanan>(`/api/pesanan/${encodeURIComponent(kode)}`),
+  getAll: () => handleRequest<Pesanan[]>(apiClient.get('/pesanan')),
+  getByKode: (kode: string) =>
+    handleRequest<Pesanan>(apiClient.get(`/pesanan/${encodeURIComponent(kode)}`)),
   create: (payload: CreatePesananPayload) =>
-    request<Pesanan>('/api/pesanan', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    handleRequest<Pesanan>(apiClient.post('/pesanan', payload)),
 };
 
 export function formatDateTimeForServer(date: Date): string {

@@ -3,6 +3,7 @@ import {
   View,
   Text,
   ScrollView,
+  FlatList,
   StyleSheet,
   TouchableOpacity,
   TextInput,
@@ -30,13 +31,21 @@ type DetailProps = NativeStackScreenProps<RootStackParamList, 'ServiceDetail'>;
 type CreateProps = NativeStackScreenProps<RootStackParamList, 'CreateOrder'>;
 type OrderProps = NativeStackScreenProps<RootStackParamList, 'OrderDetail'>;
 
+function notify(title: string, message: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+    window.alert(`${title}\n\n${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+}
+
 export function ServiceDetailScreen({ route, navigation }: DetailProps) {
   const [item, setItem] = useState<Layanan | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchService = useCallback(async () => {
-    setLoading(true);
+    setIsLoading(true);
     setErrorMsg(null);
     try {
       const data = await layananApi.getByKode(route.params.serviceId);
@@ -44,7 +53,7 @@ export function ServiceDetailScreen({ route, navigation }: DetailProps) {
     } catch (error: any) {
       setErrorMsg(error?.message || 'Gagal memuat detail layanan.');
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   }, [route.params.serviceId]);
 
@@ -52,9 +61,9 @@ export function ServiceDetailScreen({ route, navigation }: DetailProps) {
     fetchService();
   }, [fetchService]);
 
-  if (loading) {
+  if (isLoading) {
     return (
-      <View style={s.center}>
+      <View style={styles.center}>
         <ActivityIndicator size="large" color={C.blue} />
       </View>
     );
@@ -62,8 +71,8 @@ export function ServiceDetailScreen({ route, navigation }: DetailProps) {
 
   if (errorMsg || !item) {
     return (
-      <View style={s.center}>
-        <Text style={s.empty}>{errorMsg || 'Layanan tidak ditemukan.'}</Text>
+      <View style={styles.center}>
+        <Text style={styles.empty}>{errorMsg || 'Layanan tidak ditemukan.'}</Text>
         <PrimaryButton title="Coba lagi" onPress={fetchService} style={{ marginTop: 14 }} />
       </View>
     );
@@ -72,36 +81,36 @@ export function ServiceDetailScreen({ route, navigation }: DetailProps) {
   const visual = getServiceVisual(item);
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
-      <View style={[s.detailArt, { backgroundColor: visual.color }]}>
+    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <View style={[styles.detailArt, { backgroundColor: visual.color }]}>
         <Ionicons name={visual.icon as any} size={75} color={C.navy} />
       </View>
-      <Text style={s.title}>{item.nama_layanan}</Text>
-      <Text style={s.description}>
+      <Text style={styles.title}>{item.nama_layanan}</Text>
+      <Text style={styles.description}>
         Kode layanan {item.kode_layanan} · Status {item.status_layanan}
       </Text>
 
-      <View style={s.infoRow}>
+      <View style={styles.infoRow}>
         <IconBox name="cash-outline" />
         <View style={{ flex: 1 }}>
-          <Text style={s.infoLabel}>Harga layanan</Text>
-          <Text style={s.infoValue}>
+          <Text style={styles.infoLabel}>Harga layanan</Text>
+          <Text style={styles.infoValue}>
             Rp{Number(item.harga_layanan).toLocaleString('id-ID')} / {item.berat_kg} kg
           </Text>
         </View>
       </View>
 
-      <View style={s.infoRow}>
+      <View style={styles.infoRow}>
         <IconBox name="time-outline" background="#FFF3E2" color="#C77B19" />
         <View style={{ flex: 1 }}>
-          <Text style={s.infoLabel}>Estimasi pengerjaan</Text>
-          <Text style={s.infoValue}>{item.estimasi_pengerjaan_hari} hari</Text>
+          <Text style={styles.infoLabel}>Estimasi pengerjaan</Text>
+          <Text style={styles.infoValue}>{item.estimasi_pengerjaan_hari} hari</Text>
         </View>
       </View>
 
-      <View style={s.note}>
+      <View style={styles.note}>
         <Ionicons name="information-circle-outline" size={18} color={C.blue} />
-        <Text style={s.noteText}>
+        <Text style={styles.noteText}>
           Harga akhir mengikuti jumlah paket dan berat pakaian setelah ditimbang oleh petugas.
         </Text>
       </View>
@@ -118,28 +127,29 @@ export function CreateOrderScreen({ route, navigation }: CreateProps) {
   const { customer } = useAuth();
   const [services, setServices] = useState<Layanan[]>([]);
   const [selected, setSelected] = useState<string>(route.params.serviceId || '');
-  const [qtyText, setQtyText] = useState('1');
-  const [note, setNote] = useState('');
-  const [loadingServices, setLoadingServices] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [qtyText, setQtyText] = useState<string>('1');
+  const [note, setNote] = useState<string>('');
+  const [isLoadingServices, setIsLoadingServices] = useState<boolean>(true);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const loadServices = useCallback(async () => {
-    setLoadingServices(true);
+    setIsLoadingServices(true);
     try {
       const data = await layananApi.getAll();
       const active = data.filter((l) => l.status_layanan?.toLowerCase() === 'aktif');
       const list = active.length > 0 ? active : data;
       setServices(list);
       if (list.length > 0) {
-        const preferred = route.params.serviceId && list.some((l) => l.kode_layanan === route.params.serviceId)
-          ? route.params.serviceId
-          : list[0].kode_layanan;
+        const preferred =
+          route.params.serviceId && list.some((l) => l.kode_layanan === route.params.serviceId)
+            ? route.params.serviceId
+            : list[0].kode_layanan;
         setSelected((prev) => prev || preferred);
       }
     } catch (error: any) {
-      Alert.alert('Gagal Memuat Layanan', error?.message || 'Tidak dapat mengambil daftar layanan.');
+      notify('Gagal Memuat Layanan', error?.message || 'Tidak dapat mengambil daftar layanan.');
     } finally {
-      setLoadingServices(false);
+      setIsLoadingServices(false);
     }
   }, [route.params.serviceId]);
 
@@ -154,11 +164,11 @@ export function CreateOrderScreen({ route, navigation }: CreateProps) {
 
   const handleSubmit = async () => {
     if (!customer) {
-      Alert.alert('Belum Masuk', 'Silakan masuk terlebih dahulu untuk membuat pesanan.');
+      notify('Belum Masuk', 'Silakan masuk terlebih dahulu untuk membuat pesanan.');
       return;
     }
     if (!service) {
-      Alert.alert('Layanan Kosong', 'Pilih layanan terlebih dahulu.');
+      notify('Layanan Kosong', 'Pilih layanan terlebih dahulu.');
       return;
     }
 
@@ -166,7 +176,7 @@ export function CreateOrderScreen({ route, navigation }: CreateProps) {
     const estimasiDate = new Date(now);
     estimasiDate.setDate(estimasiDate.getDate() + (Number(service.estimasi_pengerjaan_hari) || 1));
 
-    setSubmitting(true);
+    setIsSubmitting(true);
     try {
       const created = await pesananApi.create({
         kode_pelanggan: customer.kode_pelanggan,
@@ -187,39 +197,29 @@ export function CreateOrderScreen({ route, navigation }: CreateProps) {
         ],
       });
 
-      const msg = `Kode pesanan Anda: ${created.kode_pesanan}`;
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
-        window.alert(`Pesanan Berhasil Dibuat\n\n${msg}`);
-      } else {
-        Alert.alert('Pesanan Berhasil Dibuat', msg);
-      }
+      notify('Pesanan Berhasil Dibuat', `Kode pesanan Anda: ${created.kode_pesanan}`);
       navigation.navigate('MainApp', { screen: 'Pesanan' } as never);
     } catch (error: any) {
-      const errMsg = error?.message || 'Terjadi kesalahan saat menyimpan pesanan.';
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
-        window.alert(`Gagal Membuat Pesanan\n\n${errMsg}`);
-      } else {
-        Alert.alert('Gagal Membuat Pesanan', errMsg);
-      }
+      notify('Gagal Membuat Pesanan', error?.message || 'Terjadi kesalahan saat menyimpan pesanan.');
     } finally {
-      setSubmitting(false);
+      setIsSubmitting(false);
     }
   };
 
-  if (loadingServices) {
+  if (isLoadingServices) {
     return (
-      <View style={s.center}>
+      <View style={styles.center}>
         <ActivityIndicator size="large" color={C.blue} />
       </View>
     );
   }
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Text style={s.title}>Buat pesanan</Text>
-      <Text style={s.description}>Pilih layanan dan tentukan jumlah paket cucianmu.</Text>
+    <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Text style={styles.title}>Buat pesanan</Text>
+      <Text style={styles.description}>Pilih layanan dan tentukan jumlah paket cucianmu.</Text>
 
-      <Text style={s.label}>Pilih layanan</Text>
+      <Text style={styles.label}>Pilih layanan</Text>
       {services.map((item, idx) => {
         const visual = getServiceVisual(item, idx);
         const isSelected = selected === item.kode_layanan;
@@ -227,15 +227,16 @@ export function CreateOrderScreen({ route, navigation }: CreateProps) {
           <TouchableOpacity
             key={item.kode_layanan}
             onPress={() => setSelected(item.kode_layanan)}
-            style={[s.option, isSelected && s.optionSelected]}
+            style={[styles.option, isSelected && styles.optionSelected]}
           >
-            <View style={[s.smallIcon, { backgroundColor: visual.color }]}>
+            <View style={[styles.smallIcon, { backgroundColor: visual.color }]}>
               <Ionicons name={visual.icon as any} size={21} color={C.navy} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.optionName}>{item.nama_layanan}</Text>
-              <Text style={s.optionMeta}>
-                Rp{Number(item.harga_layanan).toLocaleString('id-ID')} / {item.berat_kg} kg · {item.estimasi_pengerjaan_hari} hari
+              <Text style={styles.optionName}>{item.nama_layanan}</Text>
+              <Text style={styles.optionMeta}>
+                Rp{Number(item.harga_layanan).toLocaleString('id-ID')} / {item.berat_kg} kg ·{' '}
+                {item.estimasi_pengerjaan_hari} hari
               </Text>
             </View>
             <Ionicons
@@ -247,64 +248,63 @@ export function CreateOrderScreen({ route, navigation }: CreateProps) {
         );
       })}
 
-      <Text style={s.label}>Jumlah paket (qty)</Text>
+      <Text style={styles.label}>Jumlah paket (qty)</Text>
       <TextInput
         keyboardType="number-pad"
         value={qtyText}
         onChangeText={setQtyText}
-        style={s.input}
+        style={styles.input}
         placeholder="Contoh: 1"
       />
 
-      <Text style={s.label}>Catatan (opsional)</Text>
+      <Text style={styles.label}>Catatan (opsional)</Text>
       <TextInput
         value={note}
         onChangeText={setNote}
-        style={[s.input, s.textArea]}
+        style={[styles.input, styles.textArea]}
         multiline
         placeholder="Contoh: pisahkan pakaian putih"
         textAlignVertical="top"
       />
 
       {service ? (
-        <View style={s.summary}>
-          <Text style={s.summaryTitle}>Ringkasan pesanan</Text>
-          <View style={s.summaryLine}>
-            <Text style={s.summaryMuted}>
+        <View style={styles.summary}>
+          <Text style={styles.summaryTitle}>Ringkasan pesanan</Text>
+          <View style={styles.summaryLine}>
+            <Text style={styles.summaryMuted}>
               {service.nama_layanan} × {qty} ({totalBerat} kg)
             </Text>
-            <Text style={s.summaryMuted}>Rp{totalHarga.toLocaleString('id-ID')}</Text>
+            <Text style={styles.summaryMuted}>Rp{totalHarga.toLocaleString('id-ID')}</Text>
           </View>
-          <View style={s.separator} />
-          <View style={s.summaryLine}>
-            <Text style={s.totalLabel}>Total estimasi</Text>
-            <Text style={s.totalValue}>Rp{totalHarga.toLocaleString('id-ID')}</Text>
+          <View style={styles.separatorLine} />
+          <View style={styles.summaryLine}>
+            <Text style={styles.totalLabel}>Total estimasi</Text>
+            <Text style={styles.totalValue}>Rp{totalHarga.toLocaleString('id-ID')}</Text>
           </View>
         </View>
       ) : null}
 
       <PrimaryButton
         title="Kirim pesanan"
-        loading={submitting}
+        loading={isSubmitting}
         disabled={!service}
         onPress={handleSubmit}
       />
-      <Text style={s.hint}>* Total akhir akan disesuaikan dengan hasil penimbangan di outlet.</Text>
+      <Text style={styles.hint}>* Total akhir akan disesuaikan dengan hasil penimbangan di outlet.</Text>
     </ScrollView>
   );
 }
 
 export function MyOrdersScreen({ navigation }: any) {
   const { customer } = useAuth();
-  const [filter, setFilter] = useState('Semua');
+  const [filter, setFilter] = useState<string>('Semua');
   const [orders, setOrders] = useState<Pesanan[]>([]);
   const [services, setServices] = useState<Layanan[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  const loadOrders = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
+  const fetchOrders = useCallback(async (refresh = false) => {
+    if (!refresh) setIsLoading(true);
 
     try {
       const [allOrders, allServices] = await Promise.all([
@@ -317,18 +317,23 @@ export function MyOrdersScreen({ navigation }: any) {
         : allOrders;
       setOrders(filteredByCustomer);
     } catch (error: any) {
-      Alert.alert('Gagal Memuat Pesanan', error?.message || 'Tidak dapat menghubungi server.');
+      notify('Gagal Memuat Pesanan', error?.message || 'Tidak dapat menghubungi server.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, [customer]);
 
   useFocusEffect(
     useCallback(() => {
-      loadOrders();
-    }, [loadOrders])
+      fetchOrders();
+    }, [fetchOrders])
   );
+
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    fetchOrders(true);
+  }, [fetchOrders]);
 
   const list = useMemo(() => {
     if (filter === 'Semua') return orders;
@@ -344,67 +349,79 @@ export function MyOrdersScreen({ navigation }: any) {
     return extra > 0 ? `${baseName} (+${extra} lainnya)` : baseName;
   };
 
-  return (
-    <ScrollView
-      style={s.page}
-      contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadOrders(true)} tintColor={C.blue} />}
-    >
-      <Text style={s.title}>Pesanan saya</Text>
-      <Text style={s.description}>Pantau proses Loundry dan lihat riwayat pesananmu.</Text>
-
-      <View style={s.filters}>
-        {['Semua', 'Menunggu', 'Diproses', 'Selesai'].map((x) => (
-          <TouchableOpacity
-            key={x}
-            onPress={() => setFilter(x)}
-            style={[s.filter, filter === x && s.filterActive]}
-          >
-            <Text style={[s.filterText, filter === x && s.filterTextActive]}>{x}</Text>
-          </TouchableOpacity>
-        ))}
+  if (isLoading && orders.length === 0) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={C.blue} />
+        <Text style={[styles.orderMeta, { marginTop: 12 }]}>Memuat daftar pesanan...</Text>
       </View>
+    );
+  }
 
-      {loading && orders.length === 0 ? (
-        <ActivityIndicator color={C.blue} style={{ marginTop: 30 }} />
-      ) : list.length === 0 ? (
-        <Text style={s.empty}>Belum ada pesanan pada kategori ini.</Text>
-      ) : (
-        list.map((order) => (
-          <TouchableOpacity
-            key={order.kode_pesanan}
-            style={s.orderCard}
-            onPress={() => navigation.navigate('OrderDetail', { orderId: order.kode_pesanan })}
-          >
-            <View style={s.orderTop}>
-              <Text style={s.orderCode}>{order.kode_pesanan}</Text>
-              <StatusPill status={order.status_pesanan} />
+  return (
+    <FlatList
+      style={styles.page}
+      contentContainerStyle={styles.content}
+      data={list}
+      keyExtractor={(item) => item.kode_pesanan}
+      ItemSeparatorComponent={() => <View style={styles.listSeparator} />}
+      refreshControl={
+        <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={C.blue} />
+      }
+      ListHeaderComponent={
+        <>
+          <Text style={styles.title}>Pesanan saya</Text>
+          <Text style={styles.description}>Pantau proses Loundry dan lihat riwayat pesananmu.</Text>
+
+          <View style={styles.filters}>
+            {['Semua', 'Menunggu', 'Diproses', 'Selesai'].map((x) => (
+              <TouchableOpacity
+                key={x}
+                onPress={() => setFilter(x)}
+                style={[styles.filter, filter === x && styles.filterActive]}
+              >
+                <Text style={[styles.filterText, filter === x && styles.filterTextActive]}>{x}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </>
+      }
+      ListEmptyComponent={
+        <Text style={styles.empty}>Belum ada pesanan pada kategori ini.</Text>
+      }
+      renderItem={({ item: order }) => (
+        <TouchableOpacity
+          style={styles.orderCard}
+          onPress={() => navigation.navigate('OrderDetail', { orderId: order.kode_pesanan })}
+        >
+          <View style={styles.orderTop}>
+            <Text style={styles.orderCode}>{order.kode_pesanan}</Text>
+            <StatusPill status={order.status_pesanan} />
+          </View>
+          <Text style={styles.orderService}>{getServiceLabel(order)}</Text>
+          <Text style={styles.orderMeta}>
+            {formatDisplayDate(order.tanggal_pesanan)} · {order.total_berat_kg} kg
+          </Text>
+          <View style={styles.orderBottom}>
+            <Text style={styles.orderTotal}>Rp{Number(order.total_harga).toLocaleString('id-ID')}</Text>
+            <View style={styles.detailLink}>
+              <Text style={styles.detailLinkText}>Detail</Text>
+              <Ionicons name="chevron-forward" size={14} color={C.blue} />
             </View>
-            <Text style={s.orderService}>{getServiceLabel(order)}</Text>
-            <Text style={s.orderMeta}>
-              {formatDisplayDate(order.tanggal_pesanan)} · {order.total_berat_kg} kg
-            </Text>
-            <View style={s.orderBottom}>
-              <Text style={s.orderTotal}>Rp{Number(order.total_harga).toLocaleString('id-ID')}</Text>
-              <View style={s.detailLink}>
-                <Text style={s.detailLinkText}>Detail</Text>
-                <Ionicons name="chevron-forward" size={14} color={C.blue} />
-              </View>
-            </View>
-          </TouchableOpacity>
-        ))
+          </View>
+        </TouchableOpacity>
       )}
-    </ScrollView>
+    />
   );
 }
 
 export function OrderDetailScreen({ route }: OrderProps) {
   const [order, setOrder] = useState<Pesanan | null>(null);
   const [services, setServices] = useState<Layanan[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const loadOrder = useCallback(async () => {
-    setLoading(true);
+    setIsLoading(true);
     try {
       const [orderData, serviceData] = await Promise.all([
         pesananApi.getByKode(route.params.orderId),
@@ -413,9 +430,9 @@ export function OrderDetailScreen({ route }: OrderProps) {
       setOrder(orderData);
       setServices(serviceData);
     } catch (error: any) {
-      Alert.alert('Gagal Memuat Detail', error?.message || 'Tidak dapat memuat detail pesanan.');
+      notify('Gagal Memuat Detail', error?.message || 'Tidak dapat memuat detail pesanan.');
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   }, [route.params.orderId]);
 
@@ -423,9 +440,9 @@ export function OrderDetailScreen({ route }: OrderProps) {
     loadOrder();
   }, [loadOrder]);
 
-  if (loading) {
+  if (isLoading) {
     return (
-      <View style={s.center}>
+      <View style={styles.center}>
         <ActivityIndicator size="large" color={C.blue} />
       </View>
     );
@@ -433,8 +450,8 @@ export function OrderDetailScreen({ route }: OrderProps) {
 
   if (!order) {
     return (
-      <View style={s.center}>
-        <Text style={s.empty}>Pesanan tidak ditemukan.</Text>
+      <View style={styles.center}>
+        <Text style={styles.empty}>Pesanan tidak ditemukan.</Text>
         <PrimaryButton title="Coba lagi" onPress={loadOrder} style={{ marginTop: 14 }} />
       </View>
     );
@@ -442,7 +459,12 @@ export function OrderDetailScreen({ route }: OrderProps) {
 
   const statusLower = (order.status_pesanan || '').toLowerCase();
   const steps = ['Pesanan diterima', 'Sedang diproses', 'Selesai'];
-  const active = statusLower === 'selesai' || statusLower === 'diambil' ? 2 : statusLower === 'diproses' ? 1 : 0;
+  const active =
+    statusLower === 'selesai' || statusLower === 'diambil'
+      ? 2
+      : statusLower === 'diproses'
+        ? 1
+        : 0;
 
   const getServiceName = (kode: string) => {
     const found = services.find((l) => l.kode_layanan === kode);
@@ -454,27 +476,27 @@ export function OrderDetailScreen({ route }: OrderProps) {
     : 'Layanan Laundry';
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
-      <View style={s.detailOrderHead}>
-        <Text style={s.orderCode}>{order.kode_pesanan}</Text>
+    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <View style={styles.detailOrderHead}>
+        <Text style={styles.orderCode}>{order.kode_pesanan}</Text>
         <View style={{ marginTop: 8 }}>
           <StatusPill status={order.status_pesanan} />
         </View>
-        <Text style={s.orderService}>{titleService}</Text>
-        <Text style={s.orderMeta}>Dibuat pada {formatDisplayDate(order.tanggal_pesanan)}</Text>
+        <Text style={styles.orderService}>{titleService}</Text>
+        <Text style={styles.orderMeta}>Dibuat pada {formatDisplayDate(order.tanggal_pesanan)}</Text>
       </View>
 
-      <View style={s.summary}>
-        <Text style={s.summaryTitle}>Status pengerjaan</Text>
+      <View style={styles.summary}>
+        <Text style={styles.summaryTitle}>Status pengerjaan</Text>
         {steps.map((step, i) => (
-          <View key={step} style={s.timelineRow}>
-            <View style={[s.timelineMark, i > active && { backgroundColor: C.line }]}>
+          <View key={step} style={styles.timelineRow}>
+            <View style={[styles.timelineMark, i > active && { backgroundColor: C.line }]}>
               {i <= active ? <Ionicons name="checkmark" size={13} color="#fff" /> : null}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[s.timelineTitle, i <= active && { color: C.navy }]}>{step}</Text>
+              <Text style={[styles.timelineTitle, i <= active && { color: C.navy }]}>{step}</Text>
               {i === active && (
-                <Text style={s.timelineSub}>Status saat ini: {order.status_pesanan}</Text>
+                <Text style={styles.timelineSub}>Status saat ini: {order.status_pesanan}</Text>
               )}
             </View>
           </View>
@@ -482,57 +504,57 @@ export function OrderDetailScreen({ route }: OrderProps) {
       </View>
 
       {order.detail && order.detail.length > 0 ? (
-        <View style={s.summary}>
-          <Text style={s.summaryTitle}>Rincian layanan</Text>
+        <View style={styles.summary}>
+          <Text style={styles.summaryTitle}>Rincian layanan</Text>
           {order.detail.map((d, idx) => (
-            <View key={`${d.kode_layanan}-${idx}`} style={s.summaryLine}>
-              <Text style={s.summaryMuted}>
+            <View key={`${d.kode_layanan}-${idx}`} style={styles.summaryLine}>
+              <Text style={styles.summaryMuted}>
                 {getServiceName(d.kode_layanan)} × {d.qty}
               </Text>
-              <Text style={s.infoValue}>Rp{Number(d.subtotal_harga).toLocaleString('id-ID')}</Text>
+              <Text style={styles.infoValue}>Rp{Number(d.subtotal_harga).toLocaleString('id-ID')}</Text>
             </View>
           ))}
         </View>
       ) : null}
 
-      <View style={s.summary}>
-        <Text style={s.summaryTitle}>Informasi pesanan</Text>
-        <View style={s.summaryLine}>
-          <Text style={s.summaryMuted}>Berat</Text>
-          <Text style={s.infoValue}>{order.total_berat_kg} kg</Text>
+      <View style={styles.summary}>
+        <Text style={styles.summaryTitle}>Informasi pesanan</Text>
+        <View style={styles.summaryLine}>
+          <Text style={styles.summaryMuted}>Berat</Text>
+          <Text style={styles.infoValue}>{order.total_berat_kg} kg</Text>
         </View>
-        <View style={s.summaryLine}>
-          <Text style={s.summaryMuted}>Estimasi selesai</Text>
-          <Text style={s.infoValue}>{formatDisplayDate(order.estimasi_selesai)}</Text>
+        <View style={styles.summaryLine}>
+          <Text style={styles.summaryMuted}>Estimasi selesai</Text>
+          <Text style={styles.infoValue}>{formatDisplayDate(order.estimasi_selesai)}</Text>
         </View>
-        <View style={s.summaryLine}>
-          <Text style={s.summaryMuted}>Pembayaran</Text>
-          <Text style={s.infoValue}>{order.status_pembayaran}</Text>
+        <View style={styles.summaryLine}>
+          <Text style={styles.summaryMuted}>Pembayaran</Text>
+          <Text style={styles.infoValue}>{order.status_pembayaran}</Text>
         </View>
         {order.catatan_pesanan ? (
-          <View style={s.summaryLine}>
-            <Text style={s.summaryMuted}>Catatan</Text>
-            <Text style={s.infoValue}>{order.catatan_pesanan}</Text>
+          <View style={styles.summaryLine}>
+            <Text style={styles.summaryMuted}>Catatan</Text>
+            <Text style={styles.infoValue}>{order.catatan_pesanan}</Text>
           </View>
         ) : null}
-        <View style={s.separator} />
-        <View style={s.summaryLine}>
-          <Text style={s.totalLabel}>Total</Text>
-          <Text style={s.totalValue}>Rp{Number(order.total_harga).toLocaleString('id-ID')}</Text>
+        <View style={styles.separatorLine} />
+        <View style={styles.summaryLine}>
+          <Text style={styles.totalLabel}>Total</Text>
+          <Text style={styles.totalValue}>Rp{Number(order.total_harga).toLocaleString('id-ID')}</Text>
         </View>
       </View>
     </ScrollView>
   );
 }
 
-export function ProfileScreen({ navigation }: any) {
-  const { customer, updateProfile, logout } = useAuth();
-  const [editing, setEditing] = useState(false);
-  const [nama, setNama] = useState(customer?.nama_pelanggan || '');
-  const [telepon, setTelepon] = useState(customer?.nomor_telepon_pelanggan || '');
-  const [email, setEmail] = useState(customer?.email_pelanggan || '');
-  const [alamat, setAlamat] = useState(customer?.alamat_pelanggan || '');
-  const [saving, setSaving] = useState(false);
+export function ProfileScreen() {
+  const { customer, updateProfile, signOut } = useAuth();
+  const [editing, setEditing] = useState<boolean>(false);
+  const [nama, setNama] = useState<string>(customer?.nama_pelanggan || '');
+  const [telepon, setTelepon] = useState<string>(customer?.nomor_telepon_pelanggan || '');
+  const [email, setEmail] = useState<string>(customer?.email_pelanggan || '');
+  const [alamat, setAlamat] = useState<string>(customer?.alamat_pelanggan || '');
+  const [saving, setSaving] = useState<boolean>(false);
 
   useEffect(() => {
     if (customer) {
@@ -545,7 +567,7 @@ export function ProfileScreen({ navigation }: any) {
 
   const handleSave = async () => {
     if (!nama.trim() || !telepon.trim()) {
-      Alert.alert('Validasi', 'Nama dan nomor telepon wajib diisi.');
+      notify('Validasi', 'Nama dan nomor telepon wajib diisi.');
       return;
     }
     setSaving(true);
@@ -557,45 +579,62 @@ export function ProfileScreen({ navigation }: any) {
         alamat_pelanggan: alamat.trim() || null,
       });
       setEditing(false);
-      Alert.alert('Berhasil', 'Data profil berhasil diperbarui.');
+      notify('Berhasil', 'Data profil berhasil diperbarui.');
     } catch (error: any) {
-      Alert.alert('Gagal Menyimpan', error?.message || 'Tidak dapat memperbarui profil.');
+      notify('Gagal Menyimpan', error?.message || 'Tidak dapat memperbarui profil.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleLogout = () => {
-    logout();
-    navigation.getParent()?.reset({ index: 0, routes: [{ name: 'Login' }] });
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      if (window.confirm('Apakah Anda yakin ingin keluar dari aplikasi?')) {
+        void signOut();
+      }
+      return;
+    }
+
+    Alert.alert('Konfirmasi Logout', 'Apakah Anda yakin ingin keluar dari aplikasi?', [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Keluar',
+        style: 'destructive',
+        onPress: async () => {
+          await signOut();
+        },
+      },
+    ]);
   };
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
-      <Text style={s.title}>Profil saya</Text>
-      <View style={s.profileCard}>
-        <View style={s.profileAvatar}>
+    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>Profil saya</Text>
+      <View style={styles.profileCard}>
+        <View style={styles.profileAvatar}>
           <Ionicons name="person" size={32} color={C.blue} />
         </View>
-        <Text style={s.profileName}>{customer?.nama_pelanggan || 'Pelanggan Loundry'}</Text>
-        <Text style={s.profileEmail}>{customer?.email_pelanggan || customer?.nomor_telepon_pelanggan || '-'}</Text>
-        <Text style={s.member}>{customer?.kode_pelanggan || 'Pelanggan'}</Text>
+        <Text style={styles.profileName}>{customer?.nama_pelanggan || 'Pelanggan Loundry'}</Text>
+        <Text style={styles.profileEmail}>
+          {customer?.email_pelanggan || customer?.nomor_telepon_pelanggan || '-'}
+        </Text>
+        <Text style={styles.member}>{customer?.kode_pelanggan || 'Pelanggan'}</Text>
       </View>
 
       {editing ? (
-        <View style={s.summary}>
-          <Text style={s.summaryTitle}>Ubah informasi pribadi</Text>
-          <Text style={s.label}>Nama lengkap</Text>
-          <TextInput value={nama} onChangeText={setNama} style={s.input} />
-          <Text style={s.label}>Nomor telepon</Text>
-          <TextInput value={telepon} onChangeText={setTelepon} keyboardType="phone-pad" style={s.input} />
-          <Text style={s.label}>Email</Text>
-          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" style={s.input} />
-          <Text style={s.label}>Alamat</Text>
-          <TextInput value={alamat} onChangeText={setAlamat} style={s.input} />
+        <View style={styles.summary}>
+          <Text style={styles.summaryTitle}>Ubah informasi pribadi</Text>
+          <Text style={styles.label}>Nama lengkap</Text>
+          <TextInput value={nama} onChangeText={setNama} style={styles.input} />
+          <Text style={styles.label}>Nomor telepon</Text>
+          <TextInput value={telepon} onChangeText={setTelepon} keyboardType="phone-pad" style={styles.input} />
+          <Text style={styles.label}>Email</Text>
+          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" style={styles.input} />
+          <Text style={styles.label}>Alamat</Text>
+          <TextInput value={alamat} onChangeText={setAlamat} style={styles.input} />
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-            <TouchableOpacity style={s.cancelBtn} onPress={() => setEditing(false)}>
-              <Text style={s.cancelBtnText}>Batal</Text>
+            <TouchableOpacity style={styles.cancelBtn} onPress={() => setEditing(false)}>
+              <Text style={styles.cancelBtnText}>Batal</Text>
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <PrimaryButton title="Simpan" loading={saving} onPress={handleSave} />
@@ -603,60 +642,61 @@ export function ProfileScreen({ navigation }: any) {
           </View>
         </View>
       ) : (
-        <View style={s.menuCard}>
-          <TouchableOpacity style={s.menuItem} onPress={() => setEditing(true)}>
+        <View style={styles.menuCard}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => setEditing(true)}>
             <Ionicons name="person-outline" size={20} color={C.blue} />
             <View style={{ flex: 1 }}>
-              <Text style={s.menuText}>Informasi pribadi</Text>
-              <Text style={s.menuSub}>{customer?.nama_pelanggan || '-'}</Text>
+              <Text style={styles.menuText}>Informasi pribadi</Text>
+              <Text style={styles.menuSub}>{customer?.nama_pelanggan || '-'}</Text>
             </View>
             <Ionicons name="chevron-forward" size={17} color={C.muted} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={s.menuItem} onPress={() => setEditing(true)}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => setEditing(true)}>
             <Ionicons name="call-outline" size={20} color={C.blue} />
             <View style={{ flex: 1 }}>
-              <Text style={s.menuText}>Nomor telepon</Text>
-              <Text style={s.menuSub}>{customer?.nomor_telepon_pelanggan || '-'}</Text>
+              <Text style={styles.menuText}>Nomor telepon</Text>
+              <Text style={styles.menuSub}>{customer?.nomor_telepon_pelanggan || '-'}</Text>
             </View>
             <Ionicons name="chevron-forward" size={17} color={C.muted} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={s.menuItem} onPress={() => setEditing(true)}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => setEditing(true)}>
             <Ionicons name="location-outline" size={20} color={C.blue} />
             <View style={{ flex: 1 }}>
-              <Text style={s.menuText}>Alamat</Text>
-              <Text style={s.menuSub}>{customer?.alamat_pelanggan || 'Belum diisi'}</Text>
+              <Text style={styles.menuText}>Alamat</Text>
+              <Text style={styles.menuSub}>{customer?.alamat_pelanggan || 'Belum diisi'}</Text>
             </View>
             <Ionicons name="chevron-forward" size={17} color={C.muted} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[s.menuItem, { borderBottomWidth: 0 }]}
+            style={[styles.menuItem, { borderBottomWidth: 0 }]}
             onPress={() =>
-              Alert.alert('Bantuan', 'Hubungi kasir Loundry Berjaya jika memerlukan bantuan terkait pesanan Anda.')
+              notify('Bantuan', 'Hubungi kasir Loundry Berjaya jika memerlukan bantuan terkait pesanan Anda.')
             }
           >
             <Ionicons name="help-circle-outline" size={20} color={C.blue} />
-            <Text style={s.menuText}>Bantuan</Text>
+            <Text style={styles.menuText}>Bantuan</Text>
             <Ionicons name="chevron-forward" size={17} color={C.muted} />
           </TouchableOpacity>
         </View>
       )}
 
-      <TouchableOpacity style={s.logout} onPress={handleLogout}>
+      <TouchableOpacity style={styles.logout} onPress={handleLogout}>
         <Ionicons name="log-out-outline" size={19} color={C.red} />
-        <Text style={s.logoutText}>Keluar</Text>
+        <Text style={styles.logoutText}>Keluar</Text>
       </TouchableOpacity>
-      <Text style={s.version}>Loundry Berjaya Mobile · Versi 1.0.0</Text>
+      <Text style={styles.version}>Loundry Berjaya Mobile · Versi 1.0.0</Text>
     </ScrollView>
   );
 }
 
-const s = StyleSheet.create({
+const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.bg },
   content: { padding: 20, paddingBottom: 35 },
   center: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  listSeparator: { height: 12 },
   title: { fontSize: 23, fontWeight: '900', color: C.navy },
   description: { fontSize: 12, color: C.muted, lineHeight: 19, marginTop: 6, marginBottom: 18 },
   detailArt: { height: 180, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
@@ -677,7 +717,7 @@ const s = StyleSheet.create({
   summaryTitle: { fontSize: 14, fontWeight: '900', color: C.navy, marginBottom: 14 },
   summaryLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 5 },
   summaryMuted: { fontSize: 11, color: C.muted },
-  separator: { height: 1, backgroundColor: C.line, marginVertical: 11 },
+  separatorLine: { height: 1, backgroundColor: C.line, marginVertical: 11 },
   totalLabel: { fontSize: 12, fontWeight: '800', color: C.text },
   totalValue: { fontSize: 15, fontWeight: '900', color: C.blue },
   hint: { fontSize: 10, color: C.muted, lineHeight: 16, marginTop: 10 },
@@ -686,7 +726,7 @@ const s = StyleSheet.create({
   filterActive: { backgroundColor: C.blue },
   filterText: { fontSize: 11, color: C.muted, fontWeight: '700' },
   filterTextActive: { color: C.white },
-  orderCard: { backgroundColor: C.white, borderRadius: 16, padding: 15, marginBottom: 12 },
+  orderCard: { backgroundColor: C.white, borderRadius: 16, padding: 15 },
   orderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   orderCode: { fontSize: 11, fontWeight: '900', color: C.navy },
   orderService: { fontSize: 15, fontWeight: '800', color: C.text, marginTop: 13 },

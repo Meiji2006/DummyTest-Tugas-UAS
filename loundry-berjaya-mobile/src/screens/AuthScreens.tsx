@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, ScrollView, Alert, Image, Platform } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { C, PrimaryButton } from '../components/UI';
-import { API_BASE_URL } from '../config/api';
+import { BASE_URL } from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../types/navigation';
 
@@ -19,22 +19,22 @@ function notify(title: string, message: string) {
 
 function Brand() {
   return (
-    <View style={s.brand}>
+    <View style={styles.brand}>
       <Image
         source={require('../../assets/images/logo-laundry.png')}
-        style={s.logoImage}
+        style={styles.logoImage}
         resizeMode="contain"
         accessibilityLabel="Logo Laundry Berjaya"
       />
-      <Text style={s.tagline}>Pakaian bersih, hari lebih nyaman.</Text>
+      <Text style={styles.tagline}>Pakaian bersih, hari lebih nyaman.</Text>
     </View>
   );
 }
 
 export function LoginScreen({ navigation }: LoginProps) {
-  const { loginWithIdentifier } = useAuth();
-  const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { signIn } = useAuth();
+  const [email, setEmail] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleLogin = async () => {
@@ -44,32 +44,31 @@ export function LoginScreen({ navigation }: LoginProps) {
       return;
     }
 
-    setLoading(true);
+    setIsSubmitting(true);
     try {
-      await loginWithIdentifier(email);
-      navigation.replace('MainApp');
+      await signIn(email);
     } catch (error: any) {
       const msg = error?.message || 'Terjadi kesalahan saat menghubungi server.';
       setErrorMsg(msg);
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Brand />
-      <View style={s.form}>
-        <Text style={s.heading}>Selamat datang!</Text>
-        <Text style={s.sub}>Masuk menggunakan email yang sudah terdaftar.</Text>
+      <View style={styles.form}>
+        <Text style={styles.heading}>Selamat datang!</Text>
+        <Text style={styles.sub}>Masuk menggunakan email yang sudah terdaftar.</Text>
 
         {errorMsg ? (
-          <View style={s.errorBox}>
-            <Text style={s.errorText}>{errorMsg}</Text>
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
           </View>
         ) : null}
 
-        <Text style={s.label}>Email</Text>
+        <Text style={styles.label}>Email</Text>
         <TextInput
           value={email}
           onChangeText={(v) => {
@@ -80,30 +79,30 @@ export function LoginScreen({ navigation }: LoginProps) {
           placeholderTextColor="#A5AFBA"
           autoCapitalize="none"
           keyboardType="email-address"
-          style={s.input}
+          style={styles.input}
         />
 
-        <PrimaryButton title="Masuk" loading={loading} onPress={handleLogin} style={{ marginTop: 15 }} />
+        <PrimaryButton title="Masuk" loading={isSubmitting} onPress={handleLogin} style={{ marginTop: 15 }} />
 
-        <View style={s.bottom}>
-          <Text style={s.sub}>Belum punya akun? </Text>
-          <Text onPress={() => navigation.navigate('Register')} style={s.link}>
+        <View style={styles.bottom}>
+          <Text style={styles.sub}>Belum punya akun? </Text>
+          <Text onPress={() => navigation.navigate('Register')} style={styles.link}>
             Daftar sekarang
           </Text>
         </View>
-        <Text style={s.demo}>Terhubung ke server: {API_BASE_URL}</Text>
+        <Text style={styles.demo}>Terhubung ke server: {BASE_URL}</Text>
       </View>
     </ScrollView>
   );
 }
 
 export function RegisterScreen({ navigation }: RegisterProps) {
-  const { registerCustomer } = useAuth();
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { register } = useAuth();
+  const [name, setName] = useState<string>('');
+  const [phone, setPhone] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [address, setAddress] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleRegister = async () => {
@@ -121,9 +120,9 @@ export function RegisterScreen({ navigation }: RegisterProps) {
       return;
     }
 
-    setLoading(true);
+    setIsSubmitting(true);
     try {
-      const created = await registerCustomer({
+      const created = await register({
         nama_pelanggan: name,
         nomor_telepon_pelanggan: phone,
         email_pelanggan: email,
@@ -133,29 +132,28 @@ export function RegisterScreen({ navigation }: RegisterProps) {
         'Pendaftaran Berhasil',
         `Selamat datang, ${created.nama_pelanggan}! Kode pelanggan Anda: ${created.kode_pelanggan}`
       );
-      navigation.replace('MainApp');
     } catch (error: any) {
       const msg = error?.message || 'Terjadi kesalahan saat menghubungi server.';
       setErrorMsg(msg);
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Brand />
-      <View style={s.form}>
-        <Text style={s.heading}>Buat akun</Text>
-        <Text style={s.sub}>Daftar untuk menikmati layanan Loundry Berjaya.</Text>
+      <View style={styles.form}>
+        <Text style={styles.heading}>Buat akun</Text>
+        <Text style={styles.sub}>Daftar untuk menikmati layanan Loundry Berjaya.</Text>
 
         {errorMsg ? (
-          <View style={s.errorBox}>
-            <Text style={s.errorText}>{errorMsg}</Text>
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{errorMsg}</Text>
           </View>
         ) : null}
 
-        <Text style={s.label}>Nama lengkap</Text>
+        <Text style={styles.label}>Nama lengkap</Text>
         <TextInput
           value={name}
           onChangeText={(v) => {
@@ -164,10 +162,10 @@ export function RegisterScreen({ navigation }: RegisterProps) {
           }}
           placeholder="Nama sesuai identitas"
           placeholderTextColor="#A5AFBA"
-          style={s.input}
+          style={styles.input}
         />
 
-        <Text style={s.label}>Nomor telepon</Text>
+        <Text style={styles.label}>Nomor telepon</Text>
         <TextInput
           value={phone}
           onChangeText={(v) => {
@@ -177,10 +175,10 @@ export function RegisterScreen({ navigation }: RegisterProps) {
           placeholder="08xxxxxxxxxx"
           placeholderTextColor="#A5AFBA"
           keyboardType="phone-pad"
-          style={s.input}
+          style={styles.input}
         />
 
-        <Text style={s.label}>Email</Text>
+        <Text style={styles.label}>Email</Text>
         <TextInput
           value={email}
           onChangeText={(v) => {
@@ -191,23 +189,23 @@ export function RegisterScreen({ navigation }: RegisterProps) {
           placeholderTextColor="#A5AFBA"
           autoCapitalize="none"
           keyboardType="email-address"
-          style={s.input}
+          style={styles.input}
         />
 
-        <Text style={s.label}>Alamat (opsional)</Text>
+        <Text style={styles.label}>Alamat (opsional)</Text>
         <TextInput
           value={address}
           onChangeText={setAddress}
           placeholder="Alamat lengkap"
           placeholderTextColor="#A5AFBA"
-          style={s.input}
+          style={styles.input}
         />
 
-        <PrimaryButton title="Daftar" loading={loading} onPress={handleRegister} style={{ marginTop: 14 }} />
+        <PrimaryButton title="Daftar" loading={isSubmitting} onPress={handleRegister} style={{ marginTop: 14 }} />
 
-        <View style={s.bottom}>
-          <Text style={s.sub}>Sudah punya akun? </Text>
-          <Text onPress={() => navigation.goBack()} style={s.link}>
+        <View style={styles.bottom}>
+          <Text style={styles.sub}>Sudah punya akun? </Text>
+          <Text onPress={() => navigation.goBack()} style={styles.link}>
             Masuk
           </Text>
         </View>
@@ -216,7 +214,7 @@ export function RegisterScreen({ navigation }: RegisterProps) {
   );
 }
 
-const s = StyleSheet.create({
+const styles = StyleSheet.create({
   page: { flexGrow: 1, backgroundColor: C.bg, padding: 24, justifyContent: 'center' },
   brand: { alignItems: 'center', marginBottom: 34 },
   logoImage: { width: 110, height: 110, marginBottom: 8 },

@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
+  FlatList,
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
@@ -32,13 +32,12 @@ export default function HomeScreen({ navigation }: Props) {
   const { customer } = useAuth();
   const [services, setServices] = useState<Layanan[]>([]);
   const [latestOrder, setLatestOrder] = useState<Pesanan | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const loadData = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
+  const fetchData = useCallback(async (refresh = false) => {
+    if (!refresh) setIsLoading(true);
     setErrorMsg(null);
 
     try {
@@ -59,16 +58,21 @@ export default function HomeScreen({ navigation }: Props) {
     } catch (error: any) {
       setErrorMsg(error?.message || 'Gagal memuat data dari server.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, [customer]);
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
-    }, [loadData])
+      fetchData();
+    }, [fetchData])
   );
+
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    fetchData(true);
+  }, [fetchData]);
 
   const getOrderServiceName = (order: Pesanan): string => {
     const firstDetail = order.detail?.[0];
@@ -79,150 +83,168 @@ export default function HomeScreen({ navigation }: Props) {
     return extraCount > 0 ? `${matched.nama_layanan} (+${extraCount} lainnya)` : matched.nama_layanan;
   };
 
+  if (isLoading && services.length === 0) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color={C.blue} />
+        <Text style={styles.loadingText}>Memuat layanan dan pesanan...</Text>
+      </View>
+    );
+  }
+
   return (
-    <ScrollView
-      style={s.page}
-      contentContainerStyle={s.content}
+    <FlatList
+      style={styles.page}
+      contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} tintColor={C.blue} />}
-    >
-      <View style={s.top}>
-        <View>
-          <Text style={s.hello}>
-            Halo, {customer ? customer.nama_pelanggan : 'selamat datang'} 👋
-          </Text>
-          <Text style={s.name}>Loundry Berjaya</Text>
-        </View>
-        <TouchableOpacity
-          style={s.avatar}
-          onPress={() => navigation.navigate('MainApp', { screen: 'Profil' } as never)}
-        >
-          <Ionicons name="person" size={21} color={C.blue} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={s.hero}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.heroTag}>LOUNDRY MADE EASY</Text>
-          <Text style={s.heroTitle}>Pakaian bersih,{'\n'}tanpa repot.</Text>
-          <Text style={s.heroDesc}>Serahkan urusan cucianmu kepada kami.</Text>
-          <TouchableOpacity
-            style={s.heroButton}
-            onPress={() => navigation.navigate('CreateOrder', {})}
-          >
-            <Text style={s.heroButtonText}>Pesan sekarang</Text>
-            <Ionicons name="arrow-forward" size={15} color={C.navy} />
-          </TouchableOpacity>
-        </View>
-        <View style={s.heroIcon}>
-          <Ionicons name="shirt" size={57} color="#FFFFFF" />
-          <View style={s.sparkle}>
-            <Ionicons name="sparkles" size={19} color="#FFE6A6" />
-          </View>
-        </View>
-      </View>
-
-      <View style={s.features}>
-        <View style={s.feature}>
-          <IconBox name="time-outline" />
-          <Text style={s.featureTitle}>Tepat waktu</Text>
-          <Text style={s.featureSub}>Estimasi jelas</Text>
-        </View>
-        <View style={s.feature}>
-          <IconBox name="shield-checkmark-outline" color={C.green} background="#E8F6EF" />
-          <Text style={s.featureTitle}>Terpercaya</Text>
-          <Text style={s.featureSub}>Pakaian terawat</Text>
-        </View>
-        <View style={s.feature}>
-          <IconBox name="wallet-outline" color="#C77B19" background="#FFF3E2" />
-          <Text style={s.featureTitle}>Harga jelas</Text>
-          <Text style={s.featureSub}>Tanpa kejutan</Text>
-        </View>
-      </View>
-
-      {errorMsg ? (
-        <View style={s.errorBox}>
-          <Text style={s.errorText}>{errorMsg}</Text>
-          <TouchableOpacity onPress={() => loadData()} style={s.retryBtn}>
-            <Text style={s.retryText}>Coba lagi</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
-
-      <SectionTitle
-        title="Layanan kami"
-        action="Lihat semua"
-        onAction={() => navigation.navigate('CreateOrder', {})}
-      />
-
-      {loading && services.length === 0 ? (
-        <ActivityIndicator color={C.blue} style={{ marginVertical: 20 }} />
-      ) : services.length === 0 ? (
-        <View style={s.orderCard}>
-          <Text style={s.orderMeta}>Belum ada layanan tersedia di server.</Text>
-        </View>
-      ) : (
-        services.map((item, idx) => {
-          const visual = getServiceVisual(item, idx);
-          return (
+      data={services}
+      keyExtractor={(item) => item.kode_layanan}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      refreshControl={
+        <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={C.blue} />
+      }
+      ListHeaderComponent={
+        <>
+          <View style={styles.top}>
+            <View>
+              <Text style={styles.hello}>
+                Halo, {customer ? customer.nama_pelanggan : 'selamat datang'} 👋
+              </Text>
+              <Text style={styles.name}>Loundry Berjaya</Text>
+            </View>
             <TouchableOpacity
-              key={item.kode_layanan}
-              style={s.service}
-              onPress={() => navigation.navigate('ServiceDetail', { serviceId: item.kode_layanan })}
+              style={styles.avatar}
+              onPress={() => navigation.navigate('MainApp', { screen: 'Profil' } as never)}
             >
-              <View style={[s.serviceIcon, { backgroundColor: visual.color }]}>
-                <Ionicons name={visual.icon as any} size={25} color={C.navy} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.serviceName}>{item.nama_layanan}</Text>
-                <Text style={s.serviceMeta}>
-                  {item.estimasi_pengerjaan_hari} hari · {item.berat_kg} kg/paket
-                </Text>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={s.price}>Rp{Number(item.harga_layanan).toLocaleString('id-ID')}</Text>
-                <Ionicons name="chevron-forward" size={17} color={C.muted} />
-              </View>
+              <Ionicons name="person" size={21} color={C.blue} />
             </TouchableOpacity>
-          );
-        })
-      )}
-
-      <SectionTitle
-        title="Pesanan terakhir"
-        action="Lihat semua"
-        onAction={() => navigation.navigate('MainApp', { screen: 'Pesanan' } as never)}
-      />
-
-      {latestOrder ? (
-        <TouchableOpacity
-          style={s.orderCard}
-          onPress={() => navigation.navigate('OrderDetail', { orderId: latestOrder.kode_pesanan })}
-        >
-          <View style={s.orderTop}>
-            <Text style={s.orderCode}>{latestOrder.kode_pesanan}</Text>
-            <StatusPill status={latestOrder.status_pesanan} />
           </View>
-          <Text style={s.orderService}>{getOrderServiceName(latestOrder)}</Text>
-          <Text style={s.orderMeta}>
-            {latestOrder.total_berat_kg} kg · Estimasi selesai{' '}
-            {formatDisplayDate(latestOrder.estimasi_selesai)}
-          </Text>
-        </TouchableOpacity>
-      ) : (
-        <View style={s.orderCard}>
-          <Text style={s.orderMeta}>Belum ada pesanan. Yuk buat pesanan pertamamu!</Text>
-        </View>
-      )}
 
-      <Text style={s.footer}>Loundry Berjaya · Bersih dan nyaman setiap hari.</Text>
-    </ScrollView>
+          <View style={styles.hero}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroTag}>LOUNDRY MADE EASY</Text>
+              <Text style={styles.heroTitle}>Pakaian bersih,{'\n'}tanpa repot.</Text>
+              <Text style={styles.heroDesc}>Serahkan urusan cucianmu kepada kami.</Text>
+              <TouchableOpacity
+                style={styles.heroButton}
+                onPress={() => navigation.navigate('CreateOrder', {})}
+              >
+                <Text style={styles.heroButtonText}>Pesan sekarang</Text>
+                <Ionicons name="arrow-forward" size={15} color={C.navy} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.heroIcon}>
+              <Ionicons name="shirt" size={57} color="#FFFFFF" />
+              <View style={styles.sparkle}>
+                <Ionicons name="sparkles" size={19} color="#FFE6A6" />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.features}>
+            <View style={styles.feature}>
+              <IconBox name="time-outline" />
+              <Text style={styles.featureTitle}>Tepat waktu</Text>
+              <Text style={styles.featureSub}>Estimasi jelas</Text>
+            </View>
+            <View style={styles.feature}>
+              <IconBox name="shield-checkmark-outline" color={C.green} background="#E8F6EF" />
+              <Text style={styles.featureTitle}>Terpercaya</Text>
+              <Text style={styles.featureSub}>Pakaian terawat</Text>
+            </View>
+            <View style={styles.feature}>
+              <IconBox name="wallet-outline" color="#C77B19" background="#FFF3E2" />
+              <Text style={styles.featureTitle}>Harga jelas</Text>
+              <Text style={styles.featureSub}>Tanpa kejutan</Text>
+            </View>
+          </View>
+
+          {errorMsg ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{errorMsg}</Text>
+              <TouchableOpacity onPress={() => fetchData()} style={styles.retryBtn}>
+                <Text style={styles.retryText}>Coba lagi</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          <SectionTitle
+            title="Layanan kami"
+            action="Lihat semua"
+            onAction={() => navigation.navigate('CreateOrder', {})}
+          />
+        </>
+      }
+      ListEmptyComponent={
+        <View style={styles.orderCard}>
+          <Text style={styles.orderMeta}>Belum ada layanan tersedia di server.</Text>
+        </View>
+      }
+      renderItem={({ item, index }) => {
+        const visual = getServiceVisual(item, index);
+        return (
+          <TouchableOpacity
+            style={styles.service}
+            onPress={() => navigation.navigate('ServiceDetail', { serviceId: item.kode_layanan })}
+          >
+            <View style={[styles.serviceIcon, { backgroundColor: visual.color }]}>
+              <Ionicons name={visual.icon as any} size={25} color={C.navy} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.serviceName}>{item.nama_layanan}</Text>
+              <Text style={styles.serviceMeta}>
+                {item.estimasi_pengerjaan_hari} hari · {item.berat_kg} kg/paket
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={styles.price}>Rp{Number(item.harga_layanan).toLocaleString('id-ID')}</Text>
+              <Ionicons name="chevron-forward" size={17} color={C.muted} />
+            </View>
+          </TouchableOpacity>
+        );
+      }}
+      ListFooterComponent={
+        <>
+          <SectionTitle
+            title="Pesanan terakhir"
+            action="Lihat semua"
+            onAction={() => navigation.navigate('MainApp', { screen: 'Pesanan' } as never)}
+          />
+
+          {latestOrder ? (
+            <TouchableOpacity
+              style={styles.orderCard}
+              onPress={() => navigation.navigate('OrderDetail', { orderId: latestOrder.kode_pesanan })}
+            >
+              <View style={styles.orderTop}>
+                <Text style={styles.orderCode}>{latestOrder.kode_pesanan}</Text>
+                <StatusPill status={latestOrder.status_pesanan} />
+              </View>
+              <Text style={styles.orderService}>{getOrderServiceName(latestOrder)}</Text>
+              <Text style={styles.orderMeta}>
+                {latestOrder.total_berat_kg} kg · Estimasi selesai{' '}
+                {formatDisplayDate(latestOrder.estimasi_selesai)}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.orderCard}>
+              <Text style={styles.orderMeta}>Belum ada pesanan. Yuk buat pesanan pertamamu!</Text>
+            </View>
+          )}
+
+          <Text style={styles.footer}>Loundry Berjaya · Bersih dan nyaman setiap hari.</Text>
+        </>
+      }
+    />
   );
 }
 
-const s = StyleSheet.create({
+const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.bg },
   content: { padding: 20, paddingBottom: 35 },
+  centerContainer: { flex: 1, backgroundColor: C.bg, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { marginTop: 12, fontSize: 12, color: C.muted },
+  separator: { height: 9 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   hello: { fontSize: 12, color: C.muted },
   name: { fontSize: 20, fontWeight: '900', color: C.navy, marginTop: 3 },
@@ -262,7 +284,6 @@ const s = StyleSheet.create({
     backgroundColor: C.white,
     borderRadius: 15,
     padding: 12,
-    marginBottom: 9,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -277,7 +298,16 @@ const s = StyleSheet.create({
   orderService: { fontSize: 14, fontWeight: '800', color: C.text, marginTop: 12 },
   orderMeta: { fontSize: 10, color: C.muted, marginTop: 5 },
   footer: { fontSize: 10, color: '#9AA6B2', textAlign: 'center', marginTop: 24 },
-  errorBox: { backgroundColor: '#FDECEC', borderRadius: 13, padding: 12, marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  errorBox: {
+    backgroundColor: '#FDECEC',
+    borderRadius: 13,
+    padding: 12,
+    marginBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
   errorText: { flex: 1, fontSize: 11, color: C.red, fontWeight: '600' },
   retryBtn: { backgroundColor: C.white, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   retryText: { fontSize: 11, fontWeight: '700', color: C.red },

@@ -1,30 +1,30 @@
-export type ApiResponse<T> = {
+export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
   error?: string | null;
-};
+}
 
-export type Pelanggan = {
+export interface Pelanggan {
   kode_pelanggan: string;
   nama_pelanggan: string;
   tanggal_registrasi_pelanggan: string;
   email_pelanggan: string | null;
   nomor_telepon_pelanggan: string;
   alamat_pelanggan: string | null;
-};
+}
 
-export type CreatePelangganPayload = {
+export interface CreatePelangganPayload {
   nama_pelanggan: string;
   tanggal_registrasi_pelanggan: string;
   email_pelanggan?: string | null;
   nomor_telepon_pelanggan: string;
   alamat_pelanggan?: string | null;
-};
+}
 
 export type UpdatePelangganPayload = Partial<CreatePelangganPayload>;
 
-export type Layanan = {
+export interface Layanan {
   kode_layanan: string;
   nama_layanan: string;
   tanggal_registrasi_layanan: string;
@@ -32,17 +32,17 @@ export type Layanan = {
   estimasi_pengerjaan_hari: number;
   berat_kg: number;
   harga_layanan: number;
-};
+}
 
-export type PesananDetail = {
+export interface PesananDetail {
   kode_pesanan?: string;
   kode_layanan: string;
   qty: number;
   catatan_pemesanan?: string | null;
   subtotal_harga: number;
-};
+}
 
-export type Pesanan = {
+export interface Pesanan {
   kode_pesanan: string;
   kode_pelanggan: string;
   tanggal_pesanan: string;
@@ -53,9 +53,9 @@ export type Pesanan = {
   total_harga: number;
   status_pembayaran: string;
   detail?: PesananDetail[];
-};
+}
 
-export type CreatePesananPayload = {
+export interface CreatePesananPayload {
   kode_pelanggan: string;
   tanggal_pesanan: string;
   estimasi_selesai?: string | null;
@@ -65,4 +65,4 @@ export type CreatePesananPayload = {
   total_harga: number;
   status_pembayaran?: string;
   detail: PesananDetail[];
-};
+}
