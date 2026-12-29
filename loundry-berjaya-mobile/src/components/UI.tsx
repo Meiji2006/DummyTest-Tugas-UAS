@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ViewStyle, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 export const C = {
@@ -7,8 +7,30 @@ export const C = {
   text: '#203247', muted: '#7C8A99', line: '#E7EDF3', green: '#16865B', orange: '#C77B19', red: '#C94C4C'
 };
 
-export function PrimaryButton({ title, onPress, style }: { title: string; onPress: () => void; style?: ViewStyle }) {
-  return <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.primary, style]}><Text style={styles.primaryText}>{title}</Text></TouchableOpacity>;
+export function PrimaryButton({
+  title,
+  onPress,
+  style,
+  loading = false,
+  disabled = false,
+}: {
+  title: string;
+  onPress: () => void;
+  style?: ViewStyle;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
+  const isDisabled = disabled || loading;
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={[styles.primary, isDisabled && { opacity: 0.65 }, style]}
+    >
+      {loading ? <ActivityIndicator color={C.white} /> : <Text style={styles.primaryText}>{title}</Text>}
+    </TouchableOpacity>
+  );
 }
 
 export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
@@ -16,10 +38,13 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 }
 
 export function StatusPill({ status }: { status: string }) {
-  const done = status.toLowerCase() === 'selesai';
-  const active = status.toLowerCase() === 'diproses';
-  const color = done ? C.green : active ? C.blue : C.orange;
-  return <View style={[styles.pill, { backgroundColor: done ? '#E6F6EF' : active ? '#EAF3FC' : '#FFF4E5' }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={{ color, fontSize: 11, fontWeight: '700' }}>{status}</Text></View>;
+  const lower = status.toLowerCase();
+  const done = lower === 'selesai' || lower === 'diambil';
+  const active = lower === 'diproses' || lower === 'dicuci' || lower === 'disetrika';
+  const cancelled = lower === 'dibatalkan' || lower === 'batal';
+  const color = done ? C.green : active ? C.blue : cancelled ? C.red : C.orange;
+  const bg = done ? '#E6F6EF' : active ? '#EAF3FC' : cancelled ? '#FDECEC' : '#FFF4E5';
+  return <View style={[styles.pill, { backgroundColor: bg }]}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={{ color, fontSize: 11, fontWeight: '700' }}>{status}</Text></View>;
 }
 
 export function IconBox({ name, color = C.blue, background = C.blueLight, size = 23 }: { name: keyof typeof Ionicons.glyphMap; color?: string; background?: string; size?: number }) {

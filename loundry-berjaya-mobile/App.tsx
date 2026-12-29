@@ -7,6 +7,7 @@ import { LoginScreen, RegisterScreen } from './src/screens/AuthScreens';
 import HomeScreen from './src/screens/HomeScreen';
 import { CreateOrderScreen, MyOrdersScreen, OrderDetailScreen, ProfileScreen, ServiceDetailScreen } from './src/screens/CustomerScreens';
 import { C } from './src/components/UI';
+import { AuthProvider } from './src/context/AuthContext';
 import { RootStackParamList, MainTabParamList } from './src/types/navigation';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -32,12 +33,18 @@ function MainTabs() {
 }
 
 export default function App() {
-  return <NavigationContainer><Stack.Navigator screenOptions={{headerTintColor:C.navy,headerTitleStyle:{fontWeight:'800'},headerStyle:{backgroundColor:C.white},contentStyle:{backgroundColor:C.bg}}}>
-    <Stack.Screen name="Login" component={LoginScreen} options={{headerShown:false}}/>
-    <Stack.Screen name="Register" component={RegisterScreen} options={{title:'Registrasi'}}/>
-    <Stack.Screen name="MainApp" component={MainTabs} options={{headerShown:false}}/>
-    <Stack.Screen name="ServiceDetail" component={ServiceDetailScreen} options={{title:'Detail Layanan'}}/>
-    <Stack.Screen name="CreateOrder" component={CreateOrderScreen} options={{title:'Pemesanan'}}/>
-    <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{title:'Detail Pesanan'}}/>
-  </Stack.Navigator></NavigationContainer>;
+  return (
+    <AuthProvider>
+      <NavigationContainer>
+        <Stack.Navigator screenOptions={{headerTintColor:C.navy,headerTitleStyle:{fontWeight:'800'},headerStyle:{backgroundColor:C.white},contentStyle:{backgroundColor:C.bg}}}>
+          <Stack.Screen name="Login" component={LoginScreen} options={{headerShown:false}}/>
+          <Stack.Screen name="Register" component={RegisterScreen} options={{title:'Registrasi'}}/>
+          <Stack.Screen name="MainApp" component={MainTabs} options={{headerShown:false}}/>
+          <Stack.Screen name="ServiceDetail" component={ServiceDetailScreen} options={{title:'Detail Layanan'}}/>
+          <Stack.Screen name="CreateOrder" component={CreateOrderScreen} options={{title:'Pemesanan'}}/>
+          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{title:'Detail Pesanan'}}/>
+        </Stack.Navigator>
+      </NavigationContainer>
+    </AuthProvider>
+  );
 }
