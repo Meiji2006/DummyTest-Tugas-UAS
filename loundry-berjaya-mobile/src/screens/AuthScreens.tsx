@@ -33,16 +33,20 @@ function Brand() {
 
 export function LoginScreen({ navigation }: LoginProps) {
   const { loginWithIdentifier } = useAuth();
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleLogin = async () => {
     setErrorMsg(null);
+    if (!email.trim()) {
+      setErrorMsg('Email wajib diisi.');
+      return;
+    }
+
     setLoading(true);
     try {
-      await loginWithIdentifier(identifier);
+      await loginWithIdentifier(email);
       navigation.replace('MainApp');
     } catch (error: any) {
       const msg = error?.message || 'Terjadi kesalahan saat menghubungi server.';
@@ -57,7 +61,7 @@ export function LoginScreen({ navigation }: LoginProps) {
       <Brand />
       <View style={s.form}>
         <Text style={s.heading}>Selamat datang!</Text>
-        <Text style={s.sub}>Masuk menggunakan email, nomor telepon, atau kode pelanggan.</Text>
+        <Text style={s.sub}>Masuk menggunakan email yang sudah terdaftar.</Text>
 
         {errorMsg ? (
           <View style={s.errorBox}>
@@ -65,26 +69,17 @@ export function LoginScreen({ navigation }: LoginProps) {
           </View>
         ) : null}
 
-        <Text style={s.label}>Email atau nomor telepon</Text>
+        <Text style={s.label}>Email</Text>
         <TextInput
-          value={identifier}
+          value={email}
           onChangeText={(v) => {
-            setIdentifier(v);
+            setEmail(v);
             if (errorMsg) setErrorMsg(null);
           }}
-          placeholder="Contoh: Dixen@gmail.com atau 085156511059"
+          placeholder="Contoh: Dixen@gmail.com"
           placeholderTextColor="#A5AFBA"
           autoCapitalize="none"
-          style={s.input}
-        />
-
-        <Text style={s.label}>Kata sandi (opsional)</Text>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Server memverifikasi email / nomor telepon"
-          placeholderTextColor="#A5AFBA"
-          secureTextEntry
+          keyboardType="email-address"
           style={s.input}
         />
 
@@ -108,7 +103,6 @@ export function RegisterScreen({ navigation }: RegisterProps) {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
-  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -120,6 +114,10 @@ export function RegisterScreen({ navigation }: RegisterProps) {
     }
     if (!phone.trim()) {
       setErrorMsg('Nomor telepon wajib diisi.');
+      return;
+    }
+    if (!email.trim()) {
+      setErrorMsg('Email wajib diisi.');
       return;
     }
 
@@ -182,10 +180,13 @@ export function RegisterScreen({ navigation }: RegisterProps) {
           style={s.input}
         />
 
-        <Text style={s.label}>Email (opsional)</Text>
+        <Text style={s.label}>Email</Text>
         <TextInput
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(v) => {
+            setEmail(v);
+            if (errorMsg) setErrorMsg(null);
+          }}
           placeholder="nama@email.com"
           placeholderTextColor="#A5AFBA"
           autoCapitalize="none"
@@ -199,16 +200,6 @@ export function RegisterScreen({ navigation }: RegisterProps) {
           onChangeText={setAddress}
           placeholder="Alamat lengkap"
           placeholderTextColor="#A5AFBA"
-          style={s.input}
-        />
-
-        <Text style={s.label}>Kata sandi (opsional)</Text>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Buat kata sandi"
-          placeholderTextColor="#A5AFBA"
-          secureTextEntry
           style={s.input}
         />
 
