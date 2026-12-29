@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Loundry Berjaya",
+    "slug": "Loundry-berjaya-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#F4F8FC"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "icon": "./assets/icon.png"
+  }
+}
